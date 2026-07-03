@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puente Inteligente - Visualizador y Simulador 3D</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Share+Tech+Mono&display=swap"
+        rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- BACKGROUND VIDEO/CANVAS CONTAINER -->
+        <div id="canvas-container"></div>
+
+        <!-- APP HEADER (FLOATING TOP) -->
+        <header class="app-header glass">
+            <div class="logo">
+                <i class="fa-solid fa-bridge neon-text"></i>
+                <h1>PUENTE<span>INTELIGENTE</span></h1>
+            </div>
+            <div class="header-status">
+                <span class="status-indicator online"><i class="fa-solid fa-circle"></i> Sistema Activo</span>
+                <span class="status-indicator time" id="header-time">00:00:00</span>
+            </div>
+        </header>
+
+        <!-- LEFT SIDEBAR: SPECIFICATIONS AND CALCULATIONS -->
+        <aside class="sidebar sidebar-left glass" id="left-sidebar">
+            <div class="sidebar-header">
+                <i class="fa-solid fa-chart-line header-icon"></i>
+                <h2>Cálculos e Información</h2>
+            </div>
+
+            <div class="sidebar-content">
+                <!-- SPECIFICATIONS SECTION -->
+                <section class="panel-section">
+                    <h3><i class="fa-solid fa-circle-info"></i> Especificaciones</h3>
+                    <div class="spec-grid">
+                        <div class="spec-card">
+                            <span class="spec-label">Longitud</span>
+                            <span class="spec-value" id="spec-length">56 m</span>
+                        </div>
+                        <div class="spec-card">
+                            <span class="spec-label">Ancho Pista</span>
+                            <span class="spec-value" id="spec-width">2.40 m</span>
+                        </div>
+                        <div class="spec-card">
+                            <span class="spec-label">Límite Carga</span>
+                            <span class="spec-value text-warning">70 Ton</span>
+                        </div>
+                        <div class="spec-card">
+                            <span class="spec-label">Resistencia</span>
+                            <span class="spec-value">M8.5 R.</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- REAL-TIME CALCULATIONS SECTION -->
+                <section class="panel-section">
+                    <h3><i class="fa-solid fa-gauge-high"></i> Estado Estructural</h3>
+
+                    <div class="metric-container">
+                        <div class="metric-row">
+                            <span class="metric-name">Carga Activa:</span>
+                            <span class="metric-value font-mono" id="val-load">0.0 Ton</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill fill-cyan" id="bar-load" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="metric-container">
+                        <div class="metric-row">
+                            <span class="metric-name">Deflexión Central:</span>
+                            <span class="metric-value font-mono" id="val-deflection">0.0 mm</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill fill-green" id="bar-deflection" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="metric-container">
+                        <div class="metric-row">
+                            <span class="metric-name">Estrés de Cables:</span>
+                            <span class="metric-value font-mono" id="val-stress">5%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill fill-blue" id="bar-stress" style="width: 5%"></div>
+                        </div>
+                    </div>
+
+                    <div class="metric-container">
+                        <div class="metric-row">
+                            <span class="metric-name">Factor de Seguridad:</span>
+                            <span class="metric-value font-mono text-success" id="val-safety">10.0</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill fill-green" id="bar-safety" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STRUCTURAL DIAGRAMS SECTION (CANVAS) -->
+                <section class="panel-section">
+                    <h3><i class="fa-solid fa-bezier-curve"></i> Gráficos de Esfuerzo (D/M)</h3>
+                    <div class="canvas-chart-wrapper">
+                        <span class="chart-title">Momento Flector (M) y Cortante (V)</span>
+                        <canvas id="structural-chart" width="280" height="150"></canvas>
+                        <div class="chart-labels">
+                            <span>Soporte A</span>
+                            <span>Centro (L/2)</span>
+                            <span>Soporte B</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </aside>
+
+        <!-- RIGHT SIDEBAR: CONTROLS & SIMULATIONS -->
+        <aside class="sidebar sidebar-right glass" id="right-sidebar">
+            <div class="sidebar-header">
+                <i class="fa-solid fa-sliders header-icon"></i>
+                <h2>Panel de Control</h2>
+            </div>
+
+            <div class="sidebar-content">
+                <!-- BÁSCULA Y COMPUERTA -->
+                <section class="panel-section">
+                    <h3><i class="fa-solid fa-weight-hanging"></i> Báscula y Compuerta</h3>
+
+                    <div class="scale-display">
+                        <div class="scale-lcd">
+                            <span class="scale-label">PESO VEHÍCULO</span>
+                            <span class="scale-number" id="lcd-weight">00.0</span>
+                            <span class="scale-unit">TON</span>
+                        </div>
+                        <div class="gate-status-badge open" id="gate-badge">
+                            <i class="fa-solid fa-unlock-keyhole" id="gate-icon"></i>
+                            <span id="gate-text">COMPUERTA ABIERTA</span>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">Generar Tránsito:</label>
+                        <div class="button-row">
+                            <button class="btn btn-secondary btn-sm btn-vehicle" data-vehicle="car">
+                                <i class="fa-solid fa-car"></i> Auto (2T)
+                            </button>
+                            <button class="btn btn-secondary btn-sm btn-vehicle" data-vehicle="truck">
+                                <i class="fa-solid fa-truck"></i> Camión (35T)
+                            </button>
+                            <button class="btn btn-danger btn-sm btn-vehicle" data-vehicle="heavy">
+                                <i class="fa-solid fa-truck-ramp-box"></i> Pesado (75T)
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SIMULADOR SÍSMICO -->
+                <section class="panel-section">
+                    <h3><i class="fa-solid fa-house-crack"></i> Simulador de Sismos</h3>
+
+                    <div class="seismic-controls">
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <span>Magnitud (Richter)</span>
+                                <span class="slider-val text-warning" id="seismic-mag-val">4.5</span>
+                            </div>
+                            <input type="range" id="seismic-magnitude" min="1.0" max="10.0" step="0.1" value="4.5"
+                                class="custom-slider">
+                        </div>
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <span>Frecuencia Símica</span>
+                                <span class="slider-val" id="seismic-freq-val">5.0 Hz</span>
+                            </div>
+                            <input type="range" id="seismic-frequency" min="1.0" max="15.0" step="0.5" value="5.0"
+                                class="custom-slider">
+                        </div>
+
+                        <div class="alarm-toggle-row">
+                            <label class="switch-container">
+                                <input type="checkbox" id="alarm-sound-toggle" checked>
+                                <span class="switch-slider"></span>
+                            </label>
+                            <span class="switch-label"><i class="fa-solid fa-volume-high"></i> Sonido de Alarma</span>
+                        </div>
+
+                        <button class="btn btn-warning w-100" id="btn-earthquake">
+                            <i class="fa-solid fa-burst"></i> Iniciar Terremoto
+                        </button>
+                    </div>
+                </section>
+
+                <!-- ILUMINACIÓN E INTERRUPTORES -->
+                <section class="panel-section">
+                    <h3><i class="fa-solid fa-lightbulb"></i> Iluminación y Ciclo</h3>
+
+                    <div class="switch-grid">
+                        <div class="switch-card">
+                            <span class="card-title">Modo Iluminación</span>
+                            <div class="btn-toggle-group" id="lighting-mode-group">
+                                <button class="btn-toggle active" data-value="auto">Auto</button>
+                                <button class="btn-toggle" data-value="manual">Manual</button>
+                            </div>
+                        </div>
+
+                        <div class="switch-card">
+                            <span class="card-title">Faros Inteligentes</span>
+                            <button class="btn btn-secondary w-100 disabled" id="btn-faros-toggle">
+                                <i class="fa-solid fa-toggle-off"></i> APAGADO
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="button-row mt-3">
+                        <button class="btn btn-primary w-100" id="btn-daynight">
+                            <i class="fa-solid fa-moon"></i> Cambiar a Noche
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </aside>
+
+        <!-- FLOATING CONTROLS (BOTTOM-CENTER OF 3D) -->
+        <div class="floating-controls glass">
+            <!-- CAMERA VIEWS -->
+            <div class="camera-views">
+                <button class="btn-camera active" data-view="iso" title="Vista Isométrica">
+                    <i class="fa-solid fa-cube"></i> <span class="btn-camera-text">Isométrica</span>
+                </button>
+                <button class="btn-camera" data-view="side" title="Vista Lateral">
+                    <i class="fa-solid fa-left-right"></i> <span class="btn-camera-text">Lateral</span>
+                </button>
+                <button class="btn-camera" data-view="top" title="Vista Superior">
+                    <i class="fa-solid fa-table-cells-large"></i> <span class="btn-camera-text">Superior</span>
+                </button>
+                <button class="btn-camera" data-view="gate" title="Vista Báscula/Compuerta">
+                    <i class="fa-solid fa-weight-scale"></i> <span class="btn-camera-text">Compuerta</span>
+                </button>
+                <button class="btn-camera" data-view="driver" title="Vista Conductor">
+                    <i class="fa-solid fa-id-card"></i> <span class="btn-camera-text">Conductor</span>
+                </button>
+            </div>
+
+            <div class="divider-y"></div>
+
+            <!-- UPLOAD PANEL TRIGGER -->
+            <button class="btn btn-outline" id="btn-upload-trigger" title="Cargar Modelo .OBJ">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Cargar OBJ
+            </button>
+        </div>
+
+        <!-- UPLOAD OVERLAY MODAL -->
+        <div class="upload-modal-overlay" id="upload-modal">
+            <div class="upload-modal glass">
+                <div class="modal-header">
+                    <h3>Cargar Estructura OBJ</h3>
+                    <button class="btn-close" id="btn-upload-close"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="modal-body">
+                    <p class="modal-desc">Sube tu propio archivo de modelo en 3D (formato <code>.obj</code>) y de forma
+                        opcional su carpeta de texturas (archivos de imagen <code>.jpg</code>, <code>.png</code>) para
+                        renderizarlo en el simulador.</p>
+
+                    <div class="drop-zone" id="drop-zone">
+                        <i class="fa-solid fa-folder-open drop-icon"></i>
+                        <span class="drop-text">Arrastra y suelta tu archivo <code>.obj</code> y texturas aquí, o haz
+                            clic para seleccionar</span>
+                        <input type="file" id="file-input-obj" accept=".obj" class="file-input" style="display: none;">
+                        <input type="file" id="file-input-textures" accept="image/*" multiple class="file-input"
+                            style="display: none;">
+
+                        <div class="file-buttons">
+                            <button class="btn btn-secondary btn-sm"
+                                onclick="document.getElementById('file-input-obj').click()">
+                                <i class="fa-solid fa-file"></i> Seleccionar .OBJ
+                            </button>
+                            <button class="btn btn-secondary btn-sm"
+                                onclick="document.getElementById('file-input-textures').click()">
+                                <i class="fa-solid fa-images"></i> Seleccionar Texturas
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="uploaded-files-list" id="files-list">
+                        <!-- Uploaded files will be listed here -->
+                        <div class="file-item empty">Ningún archivo cargado aún. Se está mostrando el puente por
+                            defecto.</div>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button class="btn btn-primary" id="btn-apply-model" disabled>Aplicar Modelo Cargado</button>
+                        <button class="btn btn-outline" id="btn-restore-default">Restaurar Puente por Defecto</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ALARM BANNER (CRITICAL) -->
+        <div class="alarm-banner" id="alarm-banner">
+            <i class="fa-solid fa-triangle-exclamation alarm-icon"></i>
+            <span class="alarm-message" id="alarm-banner-message">¡ALERTA! SOBREPESO DETECTADO EN COMPUERTA</span>
+        </div>
+    </div>
+
+
+
+    <!-- Three.js Library CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Three.js OrbitControls -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Three.js MTLLoader -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/MTLLoader.js"></script>
+    <!-- Three.js OBJLoader -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+    <!-- Custom JS -->
+    <script src="script.js"></script>
+</body>
+
+</html>
